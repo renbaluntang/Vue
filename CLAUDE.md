@@ -33,6 +33,7 @@ One Vite app that serves several front-end prototypes for Brighture, an online E
   - points wallets
   - the teacher's weekly availability
   - level check: assessment templates, assessments, BRELAS level history, the level-matched library and the email outbox
+  - teachers' cancellation requests and their saved profiles
 - It persists to `localStorage` (`brighture:school:v1`) and listens for `storage` events, so the two portals stay in sync across tabs in the same browser.
 - **Settings → Reset demo data** in both portals calls `resetDemo()`.
 - **`useUserStore` (student) and `useTeacherStore` (teacher) are views over it.** They keep their older public shapes (`nextUpcomingClass`, `pastLessons`, `reservations`, `lessonLog`, `writingTasks`, and so on) because many pages and the classic/minimal variants read them. Change data through the shared store's actions, not by mutating derived rows.
@@ -59,6 +60,10 @@ One Vite app that serves several front-end prototypes for Brighture, an online E
 - **Templates** (admin) hold the internal questions per type, and saving one makes a new version. Level, NFA and the two feedback boxes ("current performance", "what to work on") are fixed fields outside any template.
 - **Students never see the level.** No student screen, email, recap or certificate shows the level, band, rating or NFA. Student files must not import `levelInfo`, `BRELAS_LEVELS` or the store's level getters; they read only the feedback fields of submitted assessments.
 - **Emails** for CS/TA booking and cancellation go to the student, the teacher and admin, and never mention the level. With no mail server they are logged to `db.outbox`.
+
+## Cancelling a class
+
+Only admin cancels a class on a teacher's behalf. The teacher sends a request with a reason from the lesson panel (`requestCancellation`), which is emailed to admin and the teacher. Admin approves or declines it on **Cancellation requests** (`/admin-portal/cancellations`). Approving cancels with a **full refund whatever the time** (the 3-hour rule is only for students cancelling their own lessons), and emails the student and the teacher. The student is told the school cancelled it, never the teacher's reason.
 
 ## Conventions
 

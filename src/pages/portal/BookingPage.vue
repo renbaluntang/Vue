@@ -488,10 +488,17 @@ const showTrialInstructors = () => {
   nextTick(() => instructorList.value?.scrollIntoView?.({ behavior: "smooth", block: "start" }));
 };
 
+// The teacher just added to favourites, so their heart plays its pop once.
+const poppedId = ref(null);
+let popTimer = null;
 const toggleFavorite = (teacherId) => {
-  favorites.value = favorites.value.includes(teacherId)
-    ? favorites.value.filter((id) => id !== teacherId)
-    : [...favorites.value, teacherId];
+  const adding = !favorites.value.includes(teacherId);
+  favorites.value = adding
+    ? [...favorites.value, teacherId]
+    : favorites.value.filter((id) => id !== teacherId);
+  clearTimeout(popTimer);
+  poppedId.value = adding ? teacherId : null;
+  if (adding) popTimer = setTimeout(() => { poppedId.value = null; }, 450);
 };
 
 
@@ -751,23 +758,39 @@ const cardPhotoAspectClass = "max-w-[148px] aspect-square";
           :key="teacher.id"
           class="group relative flex flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs transition-all duration-200 hover:border-amber-300 hover:shadow-md"
         >
-          <!-- Favourite button, pinned to the card's top-left corner (over the
-               photo's corner) at every width so it's always in the same place. A heart, not a star:
-               the student portal shows no teacher ratings, and a star on
-               every card would read as one. -->
+          <!-- Favourite button, tucked into the card's very top-left corner,
+               just inside its rounded edge, at every width so it's always in
+               the same place. A heart, not a star: the student portal shows no
+               teacher ratings, and a star on every card would read as one.
+               Hovering previews the result: the heart fills and a label slides
+               out saying what a click will do. Adding pops the heart once.
+               Both are one-off reactions to the pointer, not looping status
+               animations, and both are skipped under reduced motion. -->
           <button
             type="button"
             @click="toggleFavorite(teacher.id)"
-            :class="`absolute left-4 top-4 z-10 inline-flex h-7 w-7 sm:left-5 sm:top-5 items-center justify-center rounded-lg border text-xs transition-all cursor-pointer ${
-            favorites.includes(teacher.id)
+            class="fav-btn group/fav absolute left-2 top-2 z-10 inline-flex h-8 min-w-8 items-center justify-center gap-0 overflow-hidden rounded-full border px-[8px] text-xs transition-all duration-200 ease-out cursor-pointer hover:gap-1.5 hover:pr-3 focus-visible:gap-1.5 focus-visible:pr-3 sm:left-2.5 sm:top-2.5"
+            :class="favorites.includes(teacher.id)
               ? 'border-rose-200 bg-rose-50 text-rose-500 shadow-xs hover:bg-rose-100'
-              : 'border-slate-200 bg-white text-slate-400 hover:border-rose-200 hover:text-rose-500 hover:bg-rose-50/40'
-            }`"
+              : 'border-slate-200 bg-white text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-500 hover:shadow-xs'"
             :aria-label="favorites.includes(teacher.id) ? `Remove ${teacher.name} from favorites` : `Add ${teacher.name} to favorites`"
             :aria-pressed="favorites.includes(teacher.id)"
-            :title="favorites.includes(teacher.id) ? 'In your favorite teachers' : 'Add to favorite teachers'"
           >
-            <i :class="favorites.includes(teacher.id) ? 'fa-solid fa-heart' : 'fa-regular fa-heart'" aria-hidden="true"></i>
+            <span class="relative grid h-3.5 w-3.5 shrink-0 place-items-center" :class="poppedId === teacher.id ? 'heart-pop' : ''" aria-hidden="true">
+              <template v-if="favorites.includes(teacher.id)">
+                <i class="fa-solid fa-heart"></i>
+              </template>
+              <template v-else>
+                <i class="fa-regular fa-heart col-start-1 row-start-1 transition-opacity duration-150 group-hover/fav:opacity-0"></i>
+                <i class="fa-solid fa-heart col-start-1 row-start-1 scale-75 opacity-0 transition duration-200 ease-out group-hover/fav:scale-100 group-hover/fav:opacity-100"></i>
+              </template>
+            </span>
+            <span
+              class="max-w-0 whitespace-nowrap text-[11px] font-bold opacity-0 transition-all duration-200 ease-out group-hover/fav:max-w-[9rem] group-hover/fav:opacity-100 group-focus-visible/fav:max-w-[9rem] group-focus-visible/fav:opacity-100"
+              aria-hidden="true"
+            >
+              {{ favorites.includes(teacher.id) ? 'Remove from favorites' : 'Add to favorites' }}
+            </span>
           </button>
 
           <!-- Three columns on laptop screens: the photo at a fixed size (a
@@ -866,19 +889,20 @@ const cardPhotoAspectClass = "max-w-[148px] aspect-square";
                  the group, so it is read right before choosing to book. -->
             <div class="flex flex-col gap-3 sm:col-span-2 lg:border-l lg:border-slate-100 lg:pl-5 sm:flex-row sm:items-center sm:justify-between lg:col-span-1 lg:flex-col lg:items-stretch lg:justify-center lg:gap-2">
               <!-- Price, as plain text: a border would make it look like a
-                   third button next to the video buttons below it. -->
-              <div class="flex justify-center sm:justify-start lg:justify-center">
-                <div class="inline-flex items-center gap-1.5 whitespace-nowrap py-1 text-xs">
-                  <span class="text-amber-800 font-bold uppercase tracking-wider text-[10px]">Lesson:</span>
-                  <span class="font-bold text-slate-800 text-xs">
-                    30m <span class="text-amber-700 font-black">({{ pointsForDuration(teacher, 30) }} pts)</span>
-                  </span>
-                  <span class="text-amber-300 font-bold">·</span>
-                  <span class="font-bold text-slate-800 text-xs">
-                    60m <span class="text-amber-700 font-black">({{ pointsForDuration(teacher, 60) }} pts)</span>
-                  </span>
+                   third button next to the video buttons below it. The two
+                   lengths sit side by side as small stacked pairs (length over
+                   points), so the whole thing fits the narrow laptop column
+                   instead of running off its edge on one long line. -->
+              <dl class="m-0 grid grid-cols-2 divide-x divide-slate-200 text-center sm:w-44 lg:w-full">
+                <div class="px-2 py-0.5">
+                  <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">30 min</dt>
+                  <dd class="m-0 text-sm font-black tabular-nums text-slate-900">{{ pointsForDuration(teacher, 30) }} <span class="text-[11px] font-bold text-brighture-bronze">pts</span></dd>
                 </div>
-              </div>
+                <div class="px-2 py-0.5">
+                  <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">60 min</dt>
+                  <dd class="m-0 text-sm font-black tabular-nums text-slate-900">{{ pointsForDuration(teacher, 60) }} <span class="text-[11px] font-bold text-brighture-bronze">pts</span></dd>
+                </div>
+              </dl>
               <div class="grid grid-cols-2 gap-1.5 sm:flex lg:grid lg:grid-cols-1">
                   <button
                     type="button"
@@ -1269,6 +1293,21 @@ const cardPhotoAspectClass = "max-w-[148px] aspect-square";
 }
 @media (prefers-reduced-motion: reduce) {
   .notice-countdown { animation: none; }
+}
+
+/* The favourite heart grows past full size and settles back, once, when a
+   teacher is added. */
+.heart-pop {
+  animation: heart-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes heart-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.45); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heart-pop { animation: none; }
+  .fav-btn, .fav-btn * { transition: none !important; }
 }
 
 /* Mobile chip strip: scrollable without a visible scrollbar, and faded on the

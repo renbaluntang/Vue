@@ -13,9 +13,10 @@
       </div>
 
       <nav class="flex-1 overflow-y-auto px-4 py-4 space-y-1.5">
-        <p class="px-3.5 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400">Level check</p>
+        <template v-for="(group, groupIdx) in navGroups" :key="group.label">
+        <p class="px-3.5 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400" :class="groupIdx ? 'pt-4' : ''">{{ group.label }}</p>
         <RouterLink
-          v-for="item in navItems"
+          v-for="item in group.items"
           :key="item.path"
           :to="item.path"
           class="flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors group"
@@ -33,6 +34,7 @@
             {{ badgeFor(item) }}
           </span>
         </RouterLink>
+        </template>
       </nav>
 
       <div class="relative border-t border-slate-100 bg-slate-50/60 p-3 flex-shrink-0">
@@ -177,12 +179,25 @@ import logo from '@/assets/logo.png';
 const route = useRoute();
 const school = useSchoolStore();
 
-const navItems = [
-  { path: '/templates', label: 'Level check templates', icon: 'fa-solid fa-clipboard-list' },
-  { path: '/levels', label: 'Students & levels', icon: 'fa-solid fa-layer-group' },
-  { path: '/assessments', label: 'Assessments', icon: 'fa-solid fa-clipboard-check' },
-  { path: '/emails', label: 'Emails', icon: 'fa-solid fa-envelope-open-text' },
+// Grouped under small headings in the sidebar; navItems is the flat list.
+const navGroups = [
+  {
+    label: 'Level check',
+    items: [
+      { path: '/templates', label: 'Level check templates', icon: 'fa-solid fa-clipboard-list' },
+      { path: '/levels', label: 'Students & levels', icon: 'fa-solid fa-layer-group' },
+      { path: '/assessments', label: 'Assessments', icon: 'fa-solid fa-clipboard-check' },
+    ],
+  },
+  {
+    label: 'Lessons',
+    items: [
+      { path: '/cancellations', label: 'Cancellation requests', icon: 'fa-regular fa-calendar-xmark' },
+      { path: '/emails', label: 'Emails', icon: 'fa-solid fa-envelope-open-text' },
+    ],
+  },
 ];
+const navItems = navGroups.flatMap((group) => group.items);
 
 // The builder lives under /templates/..., so its parent item stays lit.
 const isCurrent = (path) => (route.meta.nav ?? route.path) === path || route.path.startsWith(`${path}/`);
@@ -193,6 +208,10 @@ const badgeFor = (item) => {
   if (item.path === '/assessments') {
     const open = school.assessments.filter((a) => a.status !== 'submitted').length;
     return open || null;
+  }
+  if (item.path === '/cancellations') {
+    const waiting = school.cancelRequests.filter((r) => r.status === 'pending').length;
+    return waiting || null;
   }
   if (item.path === '/levels') {
     const unassessed = Object.keys(school.db.students).filter((id) => !school.currentLevel(Number(id))).length;

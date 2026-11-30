@@ -7,6 +7,7 @@
       <div class="text-sm text-slate-600">
         <p>
           When a student books or cancels a trial lesson (TA) or counseling session (CS), an email goes to the student, the teacher and the admin team.
+          Teachers' cancellation requests, and your answers to them, are emailed too.
           This is the log of those emails, newest first.
         </p>
         <p class="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-emerald-700">
@@ -47,7 +48,7 @@
       <i class="fa-regular fa-envelope text-3xl text-slate-300"></i>
       <p class="mt-3 text-sm font-bold text-slate-700">No emails yet</p>
       <p class="mx-auto mt-1 max-w-md text-xs text-slate-500">
-        Book or cancel a TA or CS lesson in the student portal and the three emails it sends will appear here.
+        Book or cancel a TA or CS lesson in the student portal, or send a cancellation request from the teacher portal, and its emails will appear here.
       </p>
     </div>
 
@@ -76,15 +77,16 @@
               </td>
               <td class="px-4 py-3">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="rounded px-1.5 py-0.5 text-[10px] font-black ring-1" :class="TYPE_STYLES[m.type]">{{ m.type }}</span>
+                  <span v-if="m.type" class="rounded px-1.5 py-0.5 text-[10px] font-black ring-1" :class="TYPE_STYLES[m.type]">{{ m.type }}</span>
                   <span
                     class="rounded-full px-2 py-0.5 text-[10px] font-black ring-1"
-                    :class="m.event === 'booked' ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-rose-50 text-rose-700 ring-rose-200'"
+                    :class="(EVENT_CHIPS[m.event] ?? EVENT_CHIPS.cancelled).cls"
                   >
-                    {{ m.event === 'booked' ? 'Booked' : 'Cancelled' }}
+                    {{ (EVENT_CHIPS[m.event] ?? EVENT_CHIPS.cancelled).label }}
                   </span>
                   <span class="text-slate-800">{{ m.subject }}</span>
                 </div>
+                <p v-if="m.body" class="m-0 mt-1 max-w-xl text-xs text-slate-500">{{ m.body }}</p>
               </td>
               <td class="whitespace-nowrap px-4 py-3 text-xs text-slate-600">{{ stamp(m.start) }}</td>
             </tr>
@@ -115,7 +117,18 @@ const events = [
   { value: 'all', label: 'All' },
   { value: 'booked', label: 'Bookings' },
   { value: 'cancelled', label: 'Cancellations' },
+  { value: 'requests', label: 'Cancel requests' },
 ];
+/** Chip text and colour per email event. */
+const EVENT_CHIPS = {
+  booked: { label: 'Booked', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
+  cancelled: { label: 'Cancelled', cls: 'bg-rose-50 text-rose-700 ring-rose-200' },
+  'cancel-requested': { label: 'Cancel request', cls: 'bg-amber-50 text-amber-800 ring-amber-200' },
+  'cancel-approved': { label: 'Request approved', cls: 'bg-rose-50 text-rose-700 ring-rose-200' },
+  'cancel-declined': { label: 'Request declined', cls: 'bg-slate-100 text-slate-600 ring-slate-200' },
+};
+const matchesEvent = (m) => event.value === 'all'
+  || (event.value === 'requests' ? m.event?.startsWith('cancel-') : m.event === event.value);
 const RECIPIENT_ICONS = {
   student: 'fa-solid fa-user-graduate',
   teacher: 'fa-solid fa-chalkboard-user',
@@ -128,7 +141,7 @@ const event = ref('all');
 const outbox = computed(() => school.db.outbox ?? []);
 const rows = computed(() => outbox.value
   .filter((m) => to.value === 'all' || m.to === to.value)
-  .filter((m) => event.value === 'all' || m.event === event.value)
+  .filter(matchesEvent)
   .slice()
   .sort((a, b) => (b.at ?? '').localeCompare(a.at ?? '')));
 </script>

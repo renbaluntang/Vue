@@ -225,6 +225,8 @@ export const useTeacherStore = defineStore('teacher', () => {
           minutesUntil: minutesUntil(lesson.start, now),
           /** Started but not yet ended. */
           inProgress: minutesUntil(lesson.start, now) < 0,
+          /** The latest cancellation request for this class, if the teacher sent one. */
+          cancelRequest: school.cancelRequestFor(lesson.id),
           startManila: stampIn(lesson.start, MANILA),
           startTokyo: stampIn(lesson.start, TOKYO),
           rangeManila: `${rangeIn(lesson.start, lesson.duration, MANILA, ' – ')} PHT`,
@@ -366,6 +368,8 @@ export const useTeacherStore = defineStore('teacher', () => {
     school.submitFeedback(lessonId, { feedback, hiddenNote });
   };
   const markNoShow = (lessonId) => school.markNoShow(lessonId);
+  /** Asks the school to cancel a class; only an admin can actually cancel it. */
+  const requestCancellation = (lessonId, request) => school.requestCancellation(lessonId, request);
   const markAttended = (lessonId) => school.markAttended(lessonId);
 
   // Availability grid. Days are columns, half-hour slots are rows, exactly like
@@ -1477,7 +1481,7 @@ export const useTeacherStore = defineStore('teacher', () => {
     viewTimezone, viewTimezones, timezoneSettingsOpen,
     reservations, nextReservation, laterReservations, canJoin, showsMeet,
     writingTasks, pendingWritingCount, sendWritingReply, completeWritingTask,
-    lessonLog, pendingFeedback, submitFeedback, markNoShow, markAttended,
+    lessonLog, pendingFeedback, submitFeedback, markNoShow, markAttended, requestCancellation,
     slotIsBooked, blockedEdit,
     materialsByStudent, materialsFor, materialCount, addMaterial, removeMaterial,
     scheduleDays, scheduleSlots, availability, getSlotStatus, isOpen, isReserved, isClosed,

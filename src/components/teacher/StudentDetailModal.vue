@@ -282,6 +282,95 @@
             >
               <span>{{ student.meetLink ? 'Opens when this is your next lesson' : 'No meeting link available' }}</span>
             </button>
+
+            <!-- Cancelling is the school's call: the teacher sends a request
+                 (emailed to the admin team) and the class stays booked until
+                 an admin approves it. The panel shows where the request is. -->
+            <div v-if="booking && !booking.inProgress" class="mt-3">
+              <div
+                v-if="cancelRequest?.status === 'pending'"
+                class="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"
+              >
+                <i class="fa-solid fa-hourglass-half mt-0.5 text-amber-600" aria-hidden="true"></i>
+                <p class="m-0 leading-relaxed">
+                  <strong class="font-bold">Cancellation requested</strong> ({{ cancelRequest.reason }}). The school will email you once an admin decides. Until then, the class stays booked.
+                </p>
+              </div>
+              <template v-else>
+                <div
+                  v-if="cancelRequest?.status === 'declined'"
+                  class="mb-2 flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700"
+                >
+                  <i class="fa-solid fa-circle-xmark mt-0.5 text-slate-400" aria-hidden="true"></i>
+                  <p class="m-0 leading-relaxed">
+                    <strong class="font-bold">Your cancellation request was declined.</strong>
+                    <template v-if="cancelRequest.adminNote"> “{{ cancelRequest.adminNote }}”</template>
+                  </p>
+                </div>
+
+                <button
+                  v-if="!requestOpen"
+                  type="button"
+                  @click="requestOpen = true"
+                  class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 transition hover:text-rose-700"
+                >
+                  <i class="fa-regular fa-calendar-xmark" aria-hidden="true"></i>
+                  Can't take this class? Request cancellation
+                </button>
+
+                <form
+                  v-else
+                  @submit.prevent="sendRequest"
+                  class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 text-xs"
+                  aria-label="Request cancellation"
+                >
+                  <div>
+                    <p class="m-0 font-bold text-slate-900">Ask the school to cancel this class</p>
+                    <p class="m-0 mt-0.5 text-slate-500">An admin reviews it. If approved, the student is told and gets all their points back.</p>
+                  </div>
+                  <fieldset class="m-0 border-0 p-0">
+                    <legend class="mb-1.5 font-bold text-slate-700">Reason <span class="font-semibold text-rose-600">(required)</span></legend>
+                    <div class="flex flex-wrap gap-1.5">
+                      <label
+                        v-for="option in school.CANCEL_REASONS"
+                        :key="option"
+                        class="cursor-pointer rounded-full border px-3 py-1.5 font-bold transition"
+                        :class="requestReason === option ? 'border-brighture-gold bg-brighture-cream text-brighture-ink' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'"
+                      >
+                        <input v-model="requestReason" type="radio" name="cancel-reason" :value="option" class="sr-only" />
+                        {{ option }}
+                      </label>
+                    </div>
+                  </fieldset>
+                  <label class="block">
+                    <span class="mb-1 block font-bold text-slate-700">Note to the school <span class="font-medium text-slate-400">(optional)</span></span>
+                    <textarea
+                      v-model="requestNote"
+                      rows="2"
+                      maxlength="500"
+                      placeholder="Anything the admin should know"
+                      class="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-800 outline-none transition focus:border-brighture-gold focus:bg-white"
+                    ></textarea>
+                  </label>
+                  <div class="flex gap-2">
+                    <button
+                      type="button"
+                      @click="closeRequest"
+                      class="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 font-bold text-slate-700 transition hover:bg-slate-50"
+                    >
+                      Keep the class
+                    </button>
+                    <button
+                      type="submit"
+                      :disabled="!requestReason"
+                      class="flex-1 rounded-xl bg-rose-600 px-3 py-2 font-bold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Send request
+                    </button>
+                  </div>
+                </form>
+              </template>
+            </div>
           </div>
 
           </div>
@@ -755,12 +844,28 @@ const teacher = useTeacherStore();
 // for the next lesson or one under way. The panel is opened with different
 // shapes (a reservation row, a chat contact, an assessment), so find the
 // booking it stands for by id, or else by its Meet room.
-const meetOpen = computed(() => {
+const booking = computed(() => {
   const s = props.student;
-  if (!s?.meetLink) return false;
-  const booking = teacher.reservations.find((r) => r.id === s.id || r.meetLink === s.meetLink);
-  return !!booking && teacher.showsMeet(booking);
+  if (!s) return null;
+  return teacher.reservations.find((r) => r.id === s.id || (s.meetLink && r.meetLink === s.meetLink)) ?? null;
 });
+const meetOpen = computed(() => !!props.student?.meetLink && !!booking.value && teacher.showsMeet(booking.value));
+
+// Cancellation request form, for a booked class that hasn't started.
+const cancelRequest = computed(() => booking.value?.cancelRequest ?? null);
+const requestOpen = ref(false);
+const requestReason = ref('');
+const requestNote = ref('');
+const closeRequest = () => {
+  requestOpen.value = false;
+  requestReason.value = '';
+  requestNote.value = '';
+};
+const sendRequest = () => {
+  if (!booking.value || !requestReason.value) return;
+  if (teacher.requestCancellation(booking.value.id, { reason: requestReason.value, note: requestNote.value })) closeRequest();
+};
+
 const school = useSchoolStore();
 
 const props = defineProps({
@@ -770,6 +875,9 @@ const props = defineProps({
    *  the student's photo. */
   initialTab: { type: String, default: 'class' },
 });
+
+// A different lesson opens with the form closed.
+watch(() => props.student?.id, closeRequest);
 defineEmits(['close']);
 
 /**

@@ -70,6 +70,7 @@ const shiftAll = (db, days) => {
   (db.levelHistory ?? []).forEach((h) => { h.at = s(h.at); });
   (db.outbox ?? []).forEach((m) => { m.at = s(m.at); });
   (db.classCopies ?? []).forEach((c) => { c.sentAt = s(c.sentAt); });
+  (db.cancelRequests ?? []).forEach((r) => { r.requestedAt = s(r.requestedAt); r.decidedAt = s(r.decidedAt); });
   Object.values(db.students ?? {}).forEach((st) => { st.recordingConsentAt = s(st.recordingConsentAt); });
   if (db.levelReminder) db.levelReminder.at = s(db.levelReminder.at);
   return db;
@@ -374,6 +375,87 @@ export const useSchoolStore = defineStore('school', () => {
     if (!l || l.status !== 'no-show') return false;
     l.status = 'completed';
     return true;
+  };
+
+  // ── Cancellation requests ────────────────────────────────────────────
+  /**
+   * Only the school cancels a class on a teacher's behalf. The teacher sends
+   * a request with a reason; it is emailed to the admin team (logged to the
+   * outbox, as there is no mail server) and waits for an admin to approve or
+   * decline it. Approving cancels the class with a full refund, whatever the
+   * time: the 3-hour rule is for students cancelling their own lessons.
+   */
+  const CANCEL_REASONS = ['Illness', 'Emergency', 'Technical problem', 'Schedule conflict', 'Other'];
+  const cancelRequests = computed(() => db.value.cancelRequests ?? []);
+  /** The latest request for a lesson, or null. */
+  const cancelRequestFor = (lessonId) => cancelRequests.value.find((r) => r.lessonId === lessonId) ?? null;
+
+  /** Logs one email per recipient for a cancellation-request event. */
+  const mailCancelRequest = (event, r, l, recipients) => {
+    if (!db.value.outbox) db.value.outbox = [];
+    const at = new Date().toISOString();
+    recipients.forEach((m) => db.value.outbox.unshift({ id: uid('mail'), at, event, lessonId: l.id, requestId: r.id, start: l.start, ...m }));
+  };
+
+  /** A teacher asks the school to cancel one of their booked classes. Returns the request, or null. */
+  const requestCancellation = (lessonId, { reason, note = '' }) => {
+    const l = findLesson(lessonId);
+    if (!l || l.status !== 'booked' || minutesUntil(l.start, Date.now()) <= 0) return null;
+    if (!CANCEL_REASONS.includes(reason)) return null;
+    if (cancelRequestFor(lessonId)?.status === 'pending') return null;
+    if (!db.value.cancelRequests) db.value.cancelRequests = [];
+    const r = {
+      id: uid('cr'), lessonId, teacherId: l.teacherId, studentId: l.studentId,
+      reason, note: note.trim(), status: 'pending',
+      requestedAt: new Date().toISOString(), decidedAt: null, adminNote: '',
+    };
+    db.value.cancelRequests.unshift(r);
+    const t = teacher(l.teacherId).name;
+    const who = student(l.studentId).name;
+    mailCancelRequest('cancel-requested', r, l, [
+      { to: 'admin', name: 'Brighture admin', subject: `Cancellation request: ${t} — ${who}`, body: `${t} asked to cancel their class with ${who}. Reason: ${reason}.${r.note ? ` Note: ${r.note}` : ''}` },
+      { to: 'teacher', name: t, subject: 'We received your cancellation request', body: `Your request to cancel the class with ${who} was sent to the school. The class stays booked until an admin approves it.` },
+    ]);
+    return r;
+  };
+
+  /**
+   * Admin approves: the class is cancelled and every point goes back to the
+   * student. The student is told the school cancelled it; the teacher's
+   * reason stays between the teacher and the school.
+   */
+  const approveCancelRequest = (id, adminNote = '') => {
+    const r = cancelRequests.value.find((x) => x.id === id);
+    const l = r && findLesson(r.lessonId);
+    if (!r || r.status !== 'pending' || !l || l.status !== 'booked' || minutesUntil(l.start, Date.now()) <= 0) return null;
+    l.status = 'cancelled';
+    l.refunded = !!l.points;
+    l.cancelReason = `Cancelled by the school, as your teacher could not take this class.${l.points ? ` All ${l.points} points were refunded.` : ''}`;
+    if (l.points) adjustWallet(l.studentId, l.points, { reason: 'Refund', detail: `${l.subject} cancelled by the school`, type: 'refund' });
+    r.status = 'approved';
+    r.decidedAt = new Date().toISOString();
+    r.adminNote = adminNote.trim();
+    const t = teacher(l.teacherId).name;
+    const who = student(l.studentId).name;
+    mailCancelRequest('cancel-approved', r, l, [
+      { to: 'student', name: who, subject: 'Your lesson was cancelled', body: `We're sorry: your teacher can't take this lesson, so the school cancelled it.${l.points ? ` All ${l.points} points are back in your account.` : ''}` },
+      { to: 'teacher', name: t, subject: 'Your cancellation request was approved', body: `The class with ${who} is cancelled and the student was refunded.${r.adminNote ? ` Note from the school: ${r.adminNote}` : ''}` },
+    ]);
+    return r;
+  };
+
+  /** Admin declines: the class stays booked and the teacher is told why. */
+  const declineCancelRequest = (id, adminNote = '') => {
+    const r = cancelRequests.value.find((x) => x.id === id);
+    const l = r && findLesson(r.lessonId);
+    if (!r || r.status !== 'pending' || !l) return null;
+    r.status = 'declined';
+    r.decidedAt = new Date().toISOString();
+    r.adminNote = adminNote.trim();
+    mailCancelRequest('cancel-declined', r, l, [
+      { to: 'teacher', name: teacher(l.teacherId).name, subject: 'Your cancellation request was declined', body: `The class with ${student(l.studentId).name} is still booked.${r.adminNote ? ` Note from the school: ${r.adminNote}` : ''}` },
+    ]);
+    return r;
   };
 
   // ── Teacher profiles ─────────────────────────────────────────────────
@@ -859,6 +941,7 @@ export const useSchoolStore = defineStore('school', () => {
     lessons, lessonsForTeacher, lessonsForStudent, findLesson, teacherBusy, isTeacherSlotOpen, teacherSlotState,
     bookLesson, cancelLesson, undoBooking, rescheduleLesson, updateLesson, submitFeedback, rateLesson,
     markNoShow, markAttended, teacherProfileFor, saveTeacherProfile,
+    CANCEL_REASONS, cancelRequests, cancelRequestFor, requestCancellation, approveCancelRequest, declineCancelRequest,
     walletFor, adjustWallet,
     writing, writingForStudent, writingForTeacher, findTicket, submitWriting, replyWriting, completeWriting, WRITING_COST,
     materialsFor, addMaterial, removeMaterial,

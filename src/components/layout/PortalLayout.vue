@@ -636,12 +636,13 @@
           </button>
 
 
-          <!-- Desktop Sidebar Collapse/Expand Toggle -->
+          <!-- Desktop Sidebar Collapse/Expand Toggle. Pulled left so it sits
+               close to the sidebar it controls, in brand gold. -->
           <button
             type="button"
             data-tour="sidebar-toggle"
             @click="toggleSidebar"
-            class="hidden lg:inline-flex shrink-0 items-center justify-center -ml-1 h-9 w-9 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brighture-gold"
+            class="hidden lg:inline-flex shrink-0 items-center justify-center lg:-ml-4 h-9 w-9 rounded-xl text-brighture-gold hover:text-brighture-gold-deep hover:bg-slate-100 active:scale-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brighture-gold"
             :title="isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'"
             :aria-expanded="!isSidebarCollapsed"
             aria-label="Toggle sidebar"
@@ -650,7 +651,6 @@
                  sidebar will move, so it flips once the sidebar is open. -->
             <svg
               class="h-5 w-5"
-              :class="isSidebarCollapsed ? 'text-brighture-bronze' : 'text-slate-600'"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"

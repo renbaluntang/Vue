@@ -14,7 +14,7 @@
 import { seedMaterials } from '@/lib/lessonMaterials';
 import { manilaAt } from '@/lib/schoolTime';
 
-export const SEED_VERSION = 11;
+export const SEED_VERSION = 12;
 
 /** Ids of the signed-in user on each side of the prototype. */
 export const CURRENT_STUDENT_ID = 21;
@@ -517,4 +517,7 @@ export const buildSeed = (anchor) => ({
   // What each teacher has saved on their Profile page, by teacher id. Empty
   // until they save; the student pages fall back to the catalogue profile.
   teacherProfiles: {},
+  // Teachers can't cancel a class themselves: they ask, and an admin approves
+  // or declines. One record per request; see requestCancellation.
+  cancelRequests: [],
 });

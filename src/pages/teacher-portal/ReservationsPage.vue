@@ -623,6 +623,7 @@
                             {{ formatPrimaryTime(row) }}
                           </span>
                           <span v-if="row.inProgress" class="inline-flex items-center rounded-full bg-emerald-100 px-1.5 py-0.5 align-middle text-[9px] font-black uppercase tracking-wide text-emerald-800">In progress</span>
+                          <span v-if="row.cancelRequest?.status === 'pending'" class="ml-1.5 inline-flex items-center rounded-full bg-amber-100 px-1.5 py-0.5 align-middle text-[9px] font-black uppercase tracking-wide text-amber-800" title="You asked the school to cancel this class">Cancel requested</span>
                           <span
                             v-if="row.id === teacher.nextReservation?.id"
                             class="rounded-full bg-brighture-gold px-1.5 py-0.2 text-[9px] font-black text-brighture-ink shadow-2xs"
@@ -742,6 +743,7 @@
                     <p class="text-xs font-black text-slate-900 leading-none">
                       {{ formatPrimaryTime(row) }}
                       <span v-if="row.inProgress" class="ml-1.5 inline-flex items-center rounded-full bg-emerald-100 px-1.5 py-0.5 align-middle text-[9px] font-black uppercase tracking-wide text-emerald-800">In progress</span>
+                          <span v-if="row.cancelRequest?.status === 'pending'" class="ml-1.5 inline-flex items-center rounded-full bg-amber-100 px-1.5 py-0.5 align-middle text-[9px] font-black uppercase tracking-wide text-amber-800" title="You asked the school to cancel this class">Cancel requested</span>
                     </p>
                     <p class="text-[10px] text-slate-400 mt-0.5">
                       {{ formatSecondaryTime(row) }}
@@ -843,6 +845,7 @@
                     {{ formatPrimaryTime(row) }}
                   </span>
                   <span v-if="row.inProgress" class="ml-1.5 inline-flex items-center rounded-full bg-emerald-100 px-1.5 py-0.5 align-middle text-[9px] font-black uppercase tracking-wide text-emerald-800">In progress</span>
+                          <span v-if="row.cancelRequest?.status === 'pending'" class="ml-1.5 inline-flex items-center rounded-full bg-amber-100 px-1.5 py-0.5 align-middle text-[9px] font-black uppercase tracking-wide text-amber-800" title="You asked the school to cancel this class">Cancel requested</span>
                   <span class="text-[10px] text-slate-400 ml-1.5">
                     ({{ formatSecondaryTime(row) }})
                   </span>

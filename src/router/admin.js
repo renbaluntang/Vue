@@ -13,6 +13,7 @@ const routes = [
       { path: 'levels', name: 'a-levels', meta: { title: 'Students & levels' }, component: () => import('../pages/admin-portal/LevelsPage.vue') },
       { path: 'assessments', name: 'a-assessments', meta: { title: 'Assessments' }, component: () => import('../pages/admin-portal/AssessmentsPage.vue') },
       { path: 'emails', name: 'a-emails', meta: { title: 'Emails' }, component: () => import('../pages/admin-portal/EmailsPage.vue') },
+      { path: 'cancellations', name: 'a-cancellations', meta: { title: 'Cancellation requests' }, component: () => import('../pages/admin-portal/CancelRequestsPage.vue') },
       // Unknown paths land on the templates list rather than an empty view.
       { path: ':pathMatch(.*)*', redirect: '/' },
     ],
