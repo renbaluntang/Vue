@@ -4,10 +4,11 @@
     <div
       v-if="showRenewalReminder"
       role="status"
-      class="group relative flex flex-col gap-3.5 sm:gap-4 overflow-hidden rounded-[20px] sm:rounded-[22px] bg-[linear-gradient(110deg,#0F1319_0%,#161C26_55%,#1E1A10_100%)] px-4 py-3 sm:px-6 sm:py-3.5 text-white shadow-lg shadow-slate-900/15 sm:flex-row sm:items-center sm:justify-between transition-all duration-300 border border-white/10"
+      class="group relative flex flex-col gap-3.5 sm:gap-4 overflow-hidden rounded-[20px] sm:rounded-[22px] bg-[linear-gradient(90deg,#0F1319_0%,#1E1A10_50%,#0F1319_100%)] px-4 py-3 sm:px-6 sm:py-3.5 text-white shadow-lg shadow-slate-900/15 sm:flex-row sm:items-center sm:justify-between transition-all duration-300 border border-white/10"
     >
       <!-- The same ink and gold as the next-class card, so the notice reads as part of the page rather than an ad. -->
-      <div class="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-[#FFCD00]/15 blur-2xl"></div>
+      <!-- The gold glow sits in the middle, behind the message, so the warmth frames the text rather than one corner. -->
+      <div class="pointer-events-none absolute left-1/2 top-1/2 h-40 w-2/3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FFCD00]/10 blur-3xl"></div>
       <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"></div>
       <div class="relative z-10 flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
         <div class="relative flex shrink-0 items-center justify-center">
