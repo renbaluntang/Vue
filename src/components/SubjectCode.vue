@@ -4,12 +4,13 @@
        a subject code uses this, so the boxes look the same in both portals.
        The radius is fixed in px per size because the theme's rounded-md
        follows --radius and would turn a small box into a circle. The inset
-       highlight along the top edge gives the box a little depth. -->
+       highlight along the top edge gives the box a little depth. Hovering the
+       box says what the subject is, not just its name again. -->
   <span class="inline-flex min-w-0 items-center gap-2 align-middle">
     <span
       class="inline-flex shrink-0 items-center justify-center bg-gradient-to-br font-black leading-none tracking-tight text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_1px_2px_rgba(15,23,42,0.15)]"
       :class="[info.boxClass, sizeClass, fontClass]"
-      :title="info.name"
+      :title="info.description ? `${info.name}: ${info.description}` : info.name"
       aria-hidden="true"
     >{{ info.badge }}</span>
     <!-- iconOnMobile keeps the name for screen readers on narrow screens. -->

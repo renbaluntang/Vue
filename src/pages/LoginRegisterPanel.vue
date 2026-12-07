@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive, ref } from "vue";
-import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, User } from "lucide-vue-next";
+import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail } from "lucide-vue-next";
 import heroPhoto from "@/assets/hero-lesson.jpg";
 import brightureLogo from "@/assets/logo.png";
 
@@ -29,14 +29,14 @@ const remember = ref(true);
 const agree = ref(false);
 const errors = reactive({});
 const form = reactive({
-  firstName: "",
-  lastName: "",
   email: "",
   password: "",
   confirmPassword: "",
 });
 
 const isLogin = computed(() => mode.value === "login");
+/** Where the verification link would land: the portal's first-time setup. */
+const welcomeUrl = `${import.meta.env.BASE_URL}student-portal/welcome?new=1`;
 const heroCopy = computed(() => HERO_COPY[mode.value]);
 
 function clearError(key) {
@@ -66,8 +66,6 @@ function validate() {
     next.password = "Use at least 8 characters";
 
   if (!isLogin.value) {
-    if (!form.firstName) next.firstName = "First name is required";
-    if (!form.lastName) next.lastName = "Last name is required";
     if (form.confirmPassword !== form.password)
       next.confirmPassword = "Passwords don't match";
     if (!agree.value) next.agree = "Please accept the Terms to continue";
@@ -90,8 +88,6 @@ function handleSubmit() {
 
 function resetForm() {
   submitted.value = false;
-  form.firstName = "";
-  form.lastName = "";
   form.email = "";
   form.password = "";
   form.confirmPassword = "";
@@ -127,8 +123,18 @@ const strengthColors = ["bg-rose-400", "bg-rose-400", "bg-amber-400", "bg-bright
       <p class="mt-1.5 text-sm leading-relaxed text-brighture-ink-soft">
         {{ isLogin
           ? "You're logged in. Redirecting you to your dashboard…"
-          : "Check your inbox to verify your email and start your free trial lesson." }}
+          : "Check your inbox to verify your email. Then add a few details about yourself and book your free trial lesson." }}
       </p>
+      <!-- The prototype has no inbox, so this stands in for the verification
+           link: it opens the student portal as a brand-new student. -->
+      <a
+        v-if="!isLogin"
+        :href="welcomeUrl"
+        class="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-brighture-gold px-4 py-2 text-sm font-bold text-brighture-ink transition hover:bg-brighture-gold-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/50"
+      >
+        Continue to your profile <ArrowRight class="h-4 w-4" />
+      </a>
+      <br v-if="!isLogin" />
       <button
         type="button"
         @click="resetForm"
@@ -248,68 +254,10 @@ const strengthColors = ["bg-rose-400", "bg-rose-400", "bg-amber-400", "bg-bright
 
           <form class="mt-3 space-y-2.5" @submit.prevent="handleSubmit" novalidate>
 
-            <!-- Name row — register only -->
-            <div
-              :aria-hidden="isLogin"
-              :inert="!isLogin ? undefined : ''"
-              :class="`grid transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${!isLogin ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`"
-            >
-              <div class="overflow-hidden">
-                <div class="grid grid-cols-2 gap-2 pb-0.5">
-                  <div>
-                    <label for="auth-first" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-brighture-ink-soft/65">
-                      First Name
-                    </label>
-                    <div
-                      :class="`flex items-center gap-2 rounded-lg border bg-white/80 px-3 py-2 transition focus-within:bg-white focus-within:ring-2 ${errors.firstName
-                        ? 'border-rose-300/80 focus-within:ring-rose-300/40'
-                        : 'border-amber-100 focus-within:border-amber-300 focus-within:ring-amber-200/50'
-                      }`"
-                    >
-                      <User aria-hidden="true" :class="`h-3.5 w-3.5 shrink-0 ${errors.firstName ? 'text-rose-400' : 'text-brighture-ink-soft/45'}`" />
-                      <input
-                        id="auth-first"
-                        :aria-invalid="errors.firstName ? true : undefined"
-                        :aria-describedby="errors.firstName ? 'auth-first-error' : undefined"
-                        class="w-full border-0 bg-transparent text-sm text-brighture-ink outline-none placeholder:text-brighture-ink-soft/35"
-                        type="text"
-                        v-model="form.firstName"
-                        @input="clearError('firstName')"
-                      />
-                    </div>
-                    <p v-if="errors.firstName" id="auth-first-error" role="alert" class="mt-0.5 text-[11px] font-medium text-rose-500">
-                      {{ errors.firstName }}
-                    </p>
-                  </div>
-                  <div>
-                    <label for="auth-last" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-brighture-ink-soft/65">
-                      Last Name
-                    </label>
-                    <div
-                      :class="`flex items-center gap-2 rounded-lg border bg-white/80 px-3 py-2 transition focus-within:bg-white focus-within:ring-2 ${errors.lastName
-                        ? 'border-rose-300/80 focus-within:ring-rose-300/40'
-                        : 'border-amber-100 focus-within:border-amber-300 focus-within:ring-amber-200/50'
-                      }`"
-                    >
-                      <User aria-hidden="true" :class="`h-3.5 w-3.5 shrink-0 ${errors.lastName ? 'text-rose-400' : 'text-brighture-ink-soft/45'}`" />
-                      <input
-                        id="auth-last"
-                        :aria-invalid="errors.lastName ? true : undefined"
-                        :aria-describedby="errors.lastName ? 'auth-last-error' : undefined"
-                        class="w-full border-0 bg-transparent text-sm text-brighture-ink outline-none placeholder:text-brighture-ink-soft/35"
-                        type="text"
-                        v-model="form.lastName"
-                        @input="clearError('lastName')"
-                      />
-                    </div>
-                    <p v-if="errors.lastName" id="auth-last-error" role="alert" class="mt-0.5 text-[11px] font-medium text-rose-500">
-                      {{ errors.lastName }}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
+            <!-- No name here on purpose: sign-up asks only what an account needs.
+                 The name (in Japanese and in English letters) and what the
+                 teacher should call you are asked on "Complete your profile",
+                 the student portal's first screen after verifying. -->
             <!-- Email -->
             <div>
               <label for="auth-email" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-brighture-ink-soft/65">

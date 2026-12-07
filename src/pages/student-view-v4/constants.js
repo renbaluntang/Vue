@@ -82,6 +82,34 @@ export const SUBJECT_LABELS = {
   "[FC]": "[FC] Free Conversation",
 };
 
+/** What each subject is, in one or two plain sentences for a student who has
+ *  never taken one: what happens in the lesson and who it suits. Written by
+ *  goal, never by level, because students never see their level.
+ *  DRAFT copy: to confirm with the academic team, especially which exams EP
+ *  covers and whether the PP series has to be taken in order. */
+export const SUBJECT_DESCRIPTIONS = {
+  "[SF]": "Speak longer and more smoothly, with fewer pauses. Good if you know the words but freeze when it is time to talk.",
+  "[DC]": "Everyday English for shops, work, travel and small talk. A good place to start if you are not sure what to book.",
+  "[LS1]": "Listen to short recordings and talk about them, so you understand native speed and answer with confidence.",
+  "[SC]": "Chatting with people you meet: opinions, stories and keeping a conversation going. Good for making friends or colleagues.",
+  "[RW]": "Read short texts and write about them, with your teacher correcting your writing as you go. Good for emails and study.",
+  "[PP101]": "Pronunciation series, part 1: English vowel sounds. Start the series here.",
+  "[PP102]": "Pronunciation series, part 2: vowels followed by R, as in car, bird and more. Best after PP101.",
+  "[PP201]": "Pronunciation series, part 3: consonants Japanese speakers often find hard, such as L and R, TH and V.",
+  "[PP202]": "Pronunciation series, part 4: how Americans say T, as in water, button and better. Best after PP201.",
+  "[EP]": "Practice for English tests such as Eiken, TOEIC and IELTS: question types, timing and speaking-test practice.",
+  "[TA]": "Your free first lesson. Your teacher gets to know your English and your goals, and suggests what to take next.",
+  "[CS]": "A talk with a teacher about your goals and study plan. Book one any time you are not sure what to take.",
+  "[FC]": "Free talk on any topic with a teacher who is free right now. This is what Talk Now books.",
+};
+
+/** One line per subject group, shown in the subjects guide. */
+export const SUBJECT_CATEGORY_BLURBS = {
+  conversation: "Speaking practice for real life. Most students start here.",
+  pronunciation: "Four short courses on sounds, meant to be taken in order: 101, 102, 201, 202.",
+  specialized: "Test practice, your free first lesson, and advice on what to study.",
+};
+
 /** One colour per subject for the square letter boxes (SubjectCode.vue), so no
  *  two subjects look alike (the category colours would make SF and SC the
  *  same). Each is a top-left to bottom-right gradient under white letters;
@@ -105,7 +133,8 @@ export const SUBJECT_BOX_CLASSES = {
 };
 
 /** Reads one subject as written anywhere in the app — "[SF] Speech Fluency",
- *  "[SF]", "SF" or plain "Conversation" — into { code, badge, name, boxClass }.
+ *  "[SF]", "SF" or plain "Conversation" — into { code, badge, name, boxClass,
+ *  description }.
  *  Text without a known code keeps its words and badges its first letter. */
 export const parseSubject = (text) => {
   const part = (text ?? "").trim();
@@ -119,6 +148,7 @@ export const parseSubject = (text) => {
     badge: letters ?? (part.charAt(0).toUpperCase() || "?"),
     name: (bracketed ? bracketed[2] : bare ? "" : part) || known || letters || part,
     boxClass: SUBJECT_BOX_CLASSES[code] ?? "from-slate-400 to-slate-600",
+    description: SUBJECT_DESCRIPTIONS[code] ?? "",
   };
 };
 

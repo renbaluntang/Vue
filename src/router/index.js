@@ -1,6 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { useUserStore } from '../stores/useUserStore';
 
 const routes = [
+  // First-time setup, outside the portal layout: a new student has nothing
+  // to navigate to until it is done.
+  {
+    path: '/welcome',
+    name: 'welcome',
+    component: () => import('../pages/portal/WelcomeSetupPage.vue'),
+  },
   {
     path: '/',
     component: () => import('../components/layout/PortalLayout.vue'),
@@ -91,6 +99,21 @@ export const getRouter = () => {
     router = createRouter({
       history: createWebHistory(`${import.meta.env.BASE_URL}student-portal`),
       routes,
+    });
+
+    // A student who hasn't completed their profile can't use the portal yet:
+    // teachers and the booking emails need their name. ?new=1 (the sign-up
+    // page's stand-in for the verification link) starts a new student; once
+    // setup is done, /welcome has nothing left to show and goes home.
+    router.beforeEach((to) => {
+      const user = useUserStore();
+      if (to.name === 'welcome' && to.query.new === '1') {
+        user.startNewStudentSetup();
+        return { name: 'welcome', replace: true };
+      }
+      if (user.setupPending && to.name !== 'welcome') return { name: 'welcome' };
+      if (!user.setupPending && to.name === 'welcome') return '/';
+      return true;
     });
   }
   return router;

@@ -832,6 +832,7 @@
 </template>
 
 <script setup>
+import { LEARNING_OBJECTIVES, TIMEZONES } from '@/lib/studentProfileOptions';
 import PhotoPickerModal from '../../components/PhotoPickerModal.vue';
 import { useSchoolStore } from '@/stores/useSchoolStore';
 import { CURRENT_STUDENT_ID } from '@/lib/schoolSeed';
@@ -998,23 +999,6 @@ const MONTHS = [
 
 const thisYear = new Date().getFullYear();
 const BIRTH_YEARS = Array.from({ length: 80 }, (_, i) => thisYear - 16 - i);
-
-const LEARNING_OBJECTIVES = [
-  { value: 'business', label: 'Work & business communication' },
-  { value: 'higher-education', label: 'Higher education & academic' },
-  { value: 'exam', label: 'Exam preparation (IELTS, TOEIC, TOEFL)' },
-  { value: 'living-abroad', label: 'Living or working abroad' },
-  { value: 'travel', label: 'Travel & hospitality' },
-  { value: 'general', label: 'General daily conversation' },
-];
-
-const TIMEZONES = [
-  { value: 'Asia/Tokyo (JST)', label: 'UTC+09:00 — Tokyo (Asia)' },
-  { value: 'Asia/Manila (PHT)', label: 'UTC+08:00 — Manila (Asia)' },
-  { value: 'Asia/Shanghai (CST)', label: 'UTC+08:00 — Shanghai (Asia)' },
-  { value: 'Europe/London (GMT)', label: 'UTC+00:00 — London (Europe)' },
-  { value: 'America/New_York (EST)', label: 'UTC-05:00 — New York (America)' },
-];
 
 // Password strength calculation
 const passwordScore = computed(() => {

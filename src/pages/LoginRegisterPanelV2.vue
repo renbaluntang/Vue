@@ -7,7 +7,6 @@ import {
   EyeOff,
   Lock,
   Mail,
-  User,
   FileText,
   Volume2,
   Sparkles,
@@ -54,8 +53,6 @@ const remember = ref(true);
 const agree = ref(false);
 const errors = reactive({});
 const form = reactive({
-  firstName: "",
-  lastName: "",
   email: "ren.baluntang+2@brighture.jp",
   password: "••••••••",
   confirmPassword: "",
@@ -63,6 +60,8 @@ const form = reactive({
 });
 
 const isLogin = computed(() => mode.value === "login");
+/** Where the verification link would land: the portal's first-time setup. */
+const welcomeUrl = `${import.meta.env.BASE_URL}student-portal/welcome?new=1`;
 const heroCopy = computed(() => HERO_COPY[mode.value]);
 
 function clearError(key) {
@@ -92,8 +91,6 @@ function validate() {
     next.password = "Use at least 8 characters";
 
   if (!isLogin.value) {
-    if (!form.firstName) next.firstName = "First name is required";
-    if (!form.lastName) next.lastName = "Last name is required";
     if (form.confirmPassword !== form.password)
       next.confirmPassword = "Passwords don't match";
     if (!agree.value) next.agree = "Please accept the Terms to continue";
@@ -124,8 +121,6 @@ function handleSubmit() {
 
 function resetForm() {
   submitted.value = false;
-  form.firstName = "";
-  form.lastName = "";
   form.email = "";
   form.password = "";
   form.confirmPassword = "";
@@ -167,8 +162,18 @@ const strengthColors = ["bg-rose-400", "bg-rose-400", "bg-amber-400", "bg-amber-
       <p class="mt-2 text-xs leading-relaxed text-[#736B5E]">
         {{ isLogin
           ? "You're logged in. Redirecting you to your student dashboard…"
-          : "Check your inbox to verify your email and start your free trial lesson." }}
+          : "Check your inbox to verify your email. Then add a few details about yourself and book your free trial lesson." }}
       </p>
+      <!-- The prototype has no inbox, so this stands in for the verification
+           link: it opens the student portal as a brand-new student. -->
+      <a
+        v-if="!isLogin"
+        :href="welcomeUrl"
+        class="mt-6 inline-flex items-center gap-1.5 rounded-xl bg-brighture-gold px-4 py-2.5 text-xs font-bold text-brighture-ink transition hover:bg-brighture-gold-deep"
+      >
+        Continue to your profile <ArrowRight class="h-4 w-4" />
+      </a>
+      <br v-if="!isLogin" />
       <button
         type="button"
         @click="resetForm"
@@ -308,7 +313,7 @@ const strengthColors = ["bg-rose-400", "bg-rose-400", "bg-amber-400", "bg-amber-
             class="w-full max-w-[420px] overflow-hidden rounded-[1.75rem] border border-slate-200 bg-white shadow-[0_16px_40px_-12px_rgba(0,0,0,0.08)] transition-[height] duration-300 ease-out motion-reduce:transition-none"
             :style="cardHeight ? { height: `${cardHeight}px` } : null"
           >
-            <div ref="cardBody" class="p-5 sm:p-7 short:p-5 xshort:p-4">
+            <div ref="cardBody" class="p-4 sm:p-6 short:p-5 xshort:p-4">
 
             <!-- Card Header — Logo -->
             <div class="flex items-center justify-center">
@@ -316,17 +321,17 @@ const strengthColors = ["bg-rose-400", "bg-rose-400", "bg-amber-400", "bg-amber-
                 <img
                   :src="brightureLogo"
                   alt="Brighture"
-                  class="h-10 w-auto transition-all duration-200 group-hover:opacity-75 group-hover:scale-[1.03] xshort:h-8"
+                  class="h-8 w-auto transition-all duration-200 group-hover:opacity-75 group-hover:scale-[1.03] sm:h-9 xshort:h-8"
                 />
               </a>
             </div>
 
             <!-- Pill Tab Switcher (Sign In | Sign Up) with light gray bg & border -->
-            <div class="mt-4 flex rounded-xl border border-slate-200 bg-slate-100/90 p-1 xshort:mt-3">
+            <div class="mt-3 flex rounded-xl border border-slate-200 bg-slate-100/90 p-1">
               <button
                 type="button"
                 @click="switchMode('login')"
-                :class="`flex-1 rounded-lg py-2 text-xs font-bold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFCD00]/50 ${isLogin
+                :class="`flex-1 rounded-lg py-1.5 text-xs font-bold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFCD00]/50 ${isLogin
                   ? 'bg-white text-brighture-ink shadow-sm'
                   : 'text-slate-500 hover:text-brighture-ink'
                 }`"
@@ -336,7 +341,7 @@ const strengthColors = ["bg-rose-400", "bg-rose-400", "bg-amber-400", "bg-amber-
               <button
                 type="button"
                 @click="switchMode('register')"
-                :class="`flex-1 rounded-lg py-2 text-xs font-bold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFCD00]/50 ${!isLogin
+                :class="`flex-1 rounded-lg py-1.5 text-xs font-bold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFCD00]/50 ${!isLogin
                   ? 'bg-white text-brighture-ink shadow-sm'
                   : 'text-slate-500 hover:text-brighture-ink'
                 }`"
@@ -346,8 +351,8 @@ const strengthColors = ["bg-rose-400", "bg-rose-400", "bg-amber-400", "bg-amber-
             </div>
 
             <!-- Welcome Heading -->
-            <div :key="mode" class="mt-4 animate-in duration-300 fade-in slide-in-from-bottom-1 xshort:mt-3">
-              <h2 class="font-display text-2xl font-extrabold tracking-tight text-brighture-ink sm:text-[1.65rem] xshort:text-xl">
+            <div :key="mode" class="mt-3 animate-in duration-300 fade-in slide-in-from-bottom-1">
+              <h2 class="font-display text-xl font-extrabold tracking-tight text-brighture-ink sm:text-2xl xshort:text-xl">
                 {{ isLogin ? "Welcome Back" : "Create Account" }}
               </h2>
               <p class="mt-1 text-xs text-[#736B5E] xshort:hidden">
@@ -358,77 +363,20 @@ const strengthColors = ["bg-rose-400", "bg-rose-400", "bg-amber-400", "bg-amber-
             </div>
 
             <!-- Form -->
-            <form class="mt-4 space-y-3 xshort:mt-3 xshort:space-y-2" @submit.prevent="handleSubmit" novalidate>
+            <form class="mt-3 space-y-2" @submit.prevent="handleSubmit" novalidate>
 
-              <!-- Name fields row (Sign Up only, no placeholders) -->
-              <div
-                :aria-hidden="isLogin"
-                :inert="!isLogin ? undefined : ''"
-                :class="`grid transition-all duration-400 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${!isLogin ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`"
-              >
-                <div class="overflow-hidden">
-                  <div class="grid grid-cols-2 gap-2 pb-0.5">
-                    <div>
-                      <label for="auth-v2-first" class="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-[#8A8172]">
-                        First Name
-                      </label>
-                      <div
-                        :class="`flex items-center gap-2.5 rounded-xl border bg-white px-3.5 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition focus-within:bg-white focus-within:ring-2 xshort:py-2 ${errors.firstName
-                          ? 'border-rose-300 focus-within:border-rose-400 focus-within:ring-rose-200'
-                          : 'border-slate-200 focus-within:border-[#FFCD00] focus-within:ring-[#FFCD00]/40'
-                        }`"
-                      >
-                        <User aria-hidden="true" :class="`h-4 w-4 shrink-0 ${errors.firstName ? 'text-rose-400' : 'text-[#A39989]'}`" />
-                        <input
-                          id="auth-v2-first"
-                          :aria-invalid="errors.firstName ? true : undefined"
-                          :aria-describedby="errors.firstName ? 'auth-v2-first-error' : undefined"
-                          class="w-full border-0 bg-transparent text-base text-brighture-ink outline-none placeholder:text-[#A39989]/50 sm:text-sm"
-                          type="text"
-                          v-model="form.firstName"
-                          @input="clearError('firstName')"
-                        />
-                      </div>
-                      <p v-if="errors.firstName" id="auth-v2-first-error" role="alert" class="mt-1 text-[11px] font-medium text-rose-500">
-                        {{ errors.firstName }}
-                      </p>
-                    </div>
-                    <div>
-                      <label for="auth-v2-last" class="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-[#8A8172]">
-                        Last Name
-                      </label>
-                      <div
-                        :class="`flex items-center gap-2.5 rounded-xl border bg-white px-3.5 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition focus-within:bg-white focus-within:ring-2 xshort:py-2 ${errors.lastName
-                          ? 'border-rose-300 focus-within:border-rose-400 focus-within:ring-rose-200'
-                          : 'border-slate-200 focus-within:border-[#FFCD00] focus-within:ring-[#FFCD00]/40'
-                        }`"
-                      >
-                        <User aria-hidden="true" :class="`h-4 w-4 shrink-0 ${errors.lastName ? 'text-rose-400' : 'text-[#A39989]'}`" />
-                        <input
-                          id="auth-v2-last"
-                          :aria-invalid="errors.lastName ? true : undefined"
-                          :aria-describedby="errors.lastName ? 'auth-v2-last-error' : undefined"
-                          class="w-full border-0 bg-transparent text-base text-brighture-ink outline-none placeholder:text-[#A39989]/50 sm:text-sm"
-                          type="text"
-                          v-model="form.lastName"
-                          @input="clearError('lastName')"
-                        />
-                      </div>
-                      <p v-if="errors.lastName" id="auth-v2-last-error" role="alert" class="mt-1 text-[11px] font-medium text-rose-500">
-                        {{ errors.lastName }}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <!-- No name here on purpose: sign-up asks only what an account needs.
+                   The name (in Japanese and in English letters) and what the
+                   teacher should call you are asked on "Complete your profile",
+                   the student portal's first screen after verifying. -->
 
               <!-- EMAIL -->
               <div>
-                <label for="auth-v2-email" class="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-[#8A8172]">
+                <label for="auth-v2-email" class="mb-0.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#8A8172]">
                   EMAIL
                 </label>
                 <div
-                  :class="`flex items-center gap-2.5 rounded-xl border bg-white px-3.5 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition focus-within:bg-white focus-within:ring-2 xshort:py-2 ${errors.email
+                  :class="`flex items-center gap-2.5 rounded-xl border bg-white px-3.5 py-2 shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition focus-within:bg-white focus-within:ring-2 ${errors.email
                     ? 'border-rose-300 focus-within:border-rose-400 focus-within:ring-rose-200'
                     : 'border-slate-200 focus-within:border-[#FFCD00] focus-within:ring-[#FFCD00]/40'
                   }`"
@@ -454,11 +402,11 @@ const strengthColors = ["bg-rose-400", "bg-rose-400", "bg-amber-400", "bg-amber-
               <!-- PASSWORD -->
               <div>
                 <div>
-                  <label for="auth-v2-password" class="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-[#8A8172]">
+                  <label for="auth-v2-password" class="mb-0.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#8A8172]">
                     PASSWORD
                   </label>
                   <div
-                    :class="`flex items-center gap-2.5 rounded-xl border bg-white px-3.5 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition focus-within:bg-white focus-within:ring-2 xshort:py-2 ${errors.password
+                    :class="`flex items-center gap-2.5 rounded-xl border bg-white px-3.5 py-2 shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition focus-within:bg-white focus-within:ring-2 ${errors.password
                       ? 'border-rose-300 focus-within:border-rose-400 focus-within:ring-rose-200'
                       : 'border-slate-200 focus-within:border-[#FFCD00] focus-within:ring-[#FFCD00]/40'
                     }`"
@@ -495,15 +443,16 @@ const strengthColors = ["bg-rose-400", "bg-rose-400", "bg-amber-400", "bg-amber-
                   :class="`grid transition-all duration-400 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${!isLogin ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`"
                 >
                   <div class="overflow-hidden">
-                    <div v-if="form.password" class="mt-1.5">
-                      <div class="flex gap-1">
+                    <!-- Bars and label share one row to keep the form short. -->
+                    <div v-if="form.password" class="mt-1 flex items-center gap-2">
+                      <div class="flex flex-1 gap-1">
                         <span
                           v-for="i in [0, 1, 2, 3]"
                           :key="i"
                           :class="`h-1 flex-1 rounded-full transition-colors ${i < strengthScore ? strengthColors[strengthScore] : 'bg-[#F0E4CE]'}`"
                         />
                       </div>
-                      <p class="mt-0.5 text-[10px] font-semibold text-[#8A8172]">{{ strengthLabels[strengthScore] }}</p>
+                      <p class="m-0 w-14 shrink-0 text-right text-[10px] font-semibold text-[#8A8172]">{{ strengthLabels[strengthScore] }}</p>
                     </div>
                   </div>
                 </div>
@@ -516,13 +465,13 @@ const strengthColors = ["bg-rose-400", "bg-rose-400", "bg-amber-400", "bg-amber-
                 :class="`grid transition-all duration-400 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${!isLogin ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`"
               >
                 <div class="overflow-hidden">
-                  <div class="space-y-3 pt-0.5 xshort:space-y-2">
+                  <div class="space-y-2 pt-0.5">
                     <div>
-                      <label for="auth-v2-confirm" class="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-[#8A8172]">
+                      <label for="auth-v2-confirm" class="mb-0.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#8A8172]">
                         CONFIRM PASSWORD
                       </label>
                       <div
-                        :class="`flex items-center gap-2.5 rounded-xl border bg-white px-3.5 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition focus-within:bg-white focus-within:ring-2 xshort:py-2 ${errors.confirmPassword
+                        :class="`flex items-center gap-2.5 rounded-xl border bg-white px-3.5 py-2 shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition focus-within:bg-white focus-within:ring-2 ${errors.confirmPassword
                           ? 'border-rose-300 focus-within:border-rose-400 focus-within:ring-rose-200'
                           : 'border-slate-200 focus-within:border-[#FFCD00] focus-within:ring-[#FFCD00]/40'
                         }`"
@@ -554,10 +503,10 @@ const strengthColors = ["bg-rose-400", "bg-rose-400", "bg-amber-400", "bg-amber-
                       </p>
                     </div>
                     <div>
-                      <label for="auth-v2-referral" class="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-[#8A8172]">
+                      <label for="auth-v2-referral" class="mb-0.5 block text-[10px] font-extrabold uppercase tracking-wider text-[#8A8172]">
                         REFERRAL CODE (OPTIONAL)
                       </label>
-                      <div class="flex items-center gap-2.5 rounded-xl border bg-white px-3.5 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition focus-within:bg-white focus-within:ring-2 xshort:py-2 border-slate-200 focus-within:border-[#FFCD00] focus-within:ring-[#FFCD00]/40">
+                      <div class="flex items-center gap-2.5 rounded-xl border bg-white px-3.5 py-2 shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition focus-within:bg-white focus-within:ring-2 border-slate-200 focus-within:border-[#FFCD00] focus-within:ring-[#FFCD00]/40">
                         <Ticket aria-hidden="true" class="h-4 w-4 shrink-0 text-[#A39989]" />
                         <input
                           id="auth-v2-referral"
@@ -635,7 +584,7 @@ const strengthColors = ["bg-rose-400", "bg-rose-400", "bg-amber-400", "bg-amber-
               <button
                 type="submit"
                 :disabled="submitting"
-                class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#FFCD00] px-4 py-3 text-sm xshort:py-2.5 font-bold text-brighture-ink shadow-[0_8px_20px_-4px_rgba(255,205,0,0.65)] transition-all duration-200 hover:bg-[#FFC000] hover:shadow-[0_10px_24px_-4px_rgba(255,205,0,0.85)] active:scale-[0.99] disabled:opacity-60"
+                class="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-[#FFCD00] px-4 py-2.5 text-sm font-bold text-brighture-ink shadow-[0_8px_20px_-4px_rgba(255,205,0,0.65)] transition-all duration-200 hover:bg-[#FFC000] hover:shadow-[0_10px_24px_-4px_rgba(255,205,0,0.85)] active:scale-[0.99] disabled:opacity-60"
               >
                 <span v-if="submitting" class="h-4 w-4 animate-spin rounded-full border-2 border-brighture-ink/30 border-t-brighture-ink" />
                 <template v-else>
@@ -646,17 +595,17 @@ const strengthColors = ["bg-rose-400", "bg-rose-400", "bg-amber-400", "bg-amber-
             </form>
 
             <!-- Social Divider -->
-            <div class="mt-4 flex items-center gap-3 text-[11px] font-semibold text-slate-400 xshort:mt-3">
+            <div class="mt-3 flex items-center gap-3 text-[11px] font-semibold text-slate-400">
               <span class="h-px flex-1 bg-slate-200" />
               Or continue with
               <span class="h-px flex-1 bg-slate-200" />
             </div>
 
             <!-- Social Buttons -->
-            <div class="mt-3 grid grid-cols-2 gap-2.5">
+            <div class="mt-2.5 grid grid-cols-2 gap-2">
               <button
                 type="button"
-                class="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs xshort:py-2 font-bold text-brighture-ink shadow-xs transition hover:bg-slate-50 hover:border-slate-300 active:scale-[0.99]"
+                class="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-brighture-ink shadow-xs transition hover:bg-slate-50 hover:border-slate-300 active:scale-[0.99]"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true" class="h-4 w-4">
                   <path fill="#4285F4" d="M23.52 12.27c0-.79-.07-1.55-.2-2.28H12v4.32h6.47c-.28 1.5-1.13 2.77-2.4 3.62v3.01h3.87c2.26-2.08 3.58-5.15 3.58-8.67z" />
@@ -668,7 +617,7 @@ const strengthColors = ["bg-rose-400", "bg-rose-400", "bg-amber-400", "bg-amber-
               </button>
               <button
                 type="button"
-                class="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs xshort:py-2 font-bold text-brighture-ink shadow-xs transition hover:bg-slate-50 hover:border-slate-300 active:scale-[0.99]"
+                class="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-brighture-ink shadow-xs transition hover:bg-slate-50 hover:border-slate-300 active:scale-[0.99]"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true" class="h-4 w-4 fill-brighture-ink">
                   <path d="M16.365 1.43c0 1.14-.417 2.06-1.25 2.75-.833.7-1.717 1.05-2.65.99-.06-1.09.36-2 .1-3.15C13.5-.09 14.35-.09 15.2.09c.4.06.79.4 1.165.34zM20.05 17.19c-.55 1.28-1.22 2.5-2 3.66-1.07 1.55-2.15 3.1-3.86 3.1-1.72 0-2.23-1.02-4.16-1.02-1.9 0-2.5 1-4.15 1.05-1.65.05-2.9-1.67-3.98-3.22C0 17.72-1.4 11.5 1.15 7.66c1.27-1.9 3.51-3.1 5.6-3.13 1.83-.03 3.34 1.13 4.35 1.13 1.03 0 2.88-1.4 4.85-1.19.83.04 3.14.34 4.66 2.5-.12.08-2.78 1.62-2.75 4.88.03 3.9 3.42 5.2 3.45 5.21-.03.09-.53 1.86-1.76 3.63l.55-.01Z" />
@@ -678,7 +627,7 @@ const strengthColors = ["bg-rose-400", "bg-rose-400", "bg-amber-400", "bg-amber-
             </div>
 
             <!-- Footer Switcher link -->
-            <p class="mt-4 text-center text-xs font-medium text-[#736B5E] xshort:mt-3">
+            <p class="mt-3 text-center text-xs font-medium text-[#736B5E]">
               {{ isLogin ? "Don't have an account? " : "Already have an account? " }}
               <button
                 type="button"

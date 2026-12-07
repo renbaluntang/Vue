@@ -590,8 +590,10 @@ const cardPhotoAspectClass = "max-w-[148px] aspect-square";
              button only needs to say what it is. The points balance is not
              repeated here: the portal header already shows it.
              Made to stand out without motion (no pulsing, per the house
-             rules): a gold edge and glow on the dark ink, a solid gold icon
-             disc and an arrow, so it reads as the quickest way into a lesson.
+             rules): clean dark ink with a soft top highlight, a bright gold
+             icon tile, and an arrow that fills gold on hover, so it reads as
+             the quickest way into a lesson. The gold glow it used to have
+             muddied the ink into brown, so the gold stays in the tile.
              It is always only as wide as its content, so the arrow sits right
              after the text: stretched across a phone it left a wide empty gap
              in the middle. On phones it sits centred under the intro; beside the
@@ -599,18 +601,18 @@ const cardPhotoAspectClass = "max-w-[148px] aspect-square";
         <button
           type="button"
           @click="showFreeConversationModal = true"
-          class="group relative inline-flex shrink-0 items-center gap-3 self-center whitespace-nowrap overflow-hidden rounded-2xl border border-brighture-gold/60 bg-[radial-gradient(120%_140%_at_0%_0%,rgba(255,205,0,0.28)_0%,rgba(255,205,0,0.08)_38%,transparent_65%),linear-gradient(135deg,#161C26_0%,#0F1319_100%)] py-2.5 pl-3 pr-3.5 text-left text-white shadow-lg shadow-amber-500/25 transition hover:border-brighture-gold hover:shadow-amber-500/40 active:scale-[0.98] cursor-pointer sm:self-auto"
+          class="group relative inline-flex shrink-0 items-center gap-3 self-center whitespace-nowrap rounded-2xl border border-white/10 bg-gradient-to-b from-[#1F2530] to-[#0F1319] py-2 pl-2 pr-2.5 text-left text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_8px_20px_-6px_rgba(15,19,25,0.45)] ring-1 ring-brighture-gold/0 transition hover:-translate-y-px hover:ring-brighture-gold/50 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_12px_24px_-8px_rgba(245,160,0,0.35)] active:translate-y-0 active:scale-[0.98] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brighture-gold sm:self-auto"
           title="Start a 25-minute lesson now with a teacher who is free (5 pts)"
         >
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brighture-gold text-slate-950 shadow-sm" aria-hidden="true">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#FFE066] to-brighture-gold text-brighture-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]" aria-hidden="true">
             <i class="fa-solid fa-bolt text-base"></i>
           </span>
-          <span class="min-w-0">
-            <span class="block text-sm font-black leading-tight">Talk Now</span>
-            <span class="block text-[11px] font-semibold text-amber-100/80">Start now · 25 min · 5 pts</span>
+          <span class="min-w-0 pr-1">
+            <span class="block text-sm font-black leading-tight tracking-tight">Talk Now</span>
+            <span class="mt-0.5 block text-[11px] font-medium text-slate-400">Start now · 25 min · 5 pts</span>
           </span>
-          <span class="ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-brighture-gold transition group-hover:translate-x-0.5 group-hover:bg-white/15" aria-hidden="true">
-            <i class="fa-solid fa-arrow-right text-[11px]"></i>
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-slate-300 transition group-hover:bg-brighture-gold group-hover:text-brighture-ink" aria-hidden="true">
+            <i class="fa-solid fa-arrow-right text-[11px] transition-transform group-hover:translate-x-px"></i>
           </span>
         </button>
       </header>
@@ -722,6 +724,7 @@ const cardPhotoAspectClass = "max-w-[148px] aspect-square";
             v-model:favorites-only="favoritesOnly"
             :favorites-count="favorites.length"
             :exclude-codes="excludedCodes"
+            show-guide
           >
             <template #end>
               <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">

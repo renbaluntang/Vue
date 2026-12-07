@@ -8,6 +8,7 @@ import {
   INSTRUCTORS,
 } from "./constants";
 import SubjectCode from "@/components/SubjectCode.vue";
+import SubjectGuideModal from "./SubjectGuideModal.vue";
 
 const props = defineProps({
   modelValue: {
@@ -35,6 +36,12 @@ const props = defineProps({
   excludeCodes: {
     type: Array,
     default: () => [],
+  },
+  // Show "What do these mean?" with the subjects guide. Off by default so
+  // the older booking pages that share this bar stay as they were.
+  showGuide: {
+    type: Boolean,
+    default: false,
   },
 });
 
@@ -130,6 +137,13 @@ const selectCategoryTab = (catId) => {
   }
 };
 
+const isGuideOpen = ref(false);
+/** A subject picked in the guide becomes the filter, and the guide closes. */
+const pickFromGuide = (code) => {
+  emit("update:modelValue", code);
+  isGuideOpen.value = false;
+};
+
 const clearFilter = () => {
   emit("update:modelValue", "ALL");
   isDropdownOpen.value = false;
@@ -152,6 +166,14 @@ onUnmounted(() => {
 
 <template>
   <div class="w-full space-y-2.5">
+    <SubjectGuideModal
+      v-if="showGuide"
+      :open="isGuideOpen"
+      :model-value="modelValue"
+      :exclude-codes="excludeCodes"
+      @close="isGuideOpen = false"
+      @pick="pickFromGuide"
+    />
     <!-- Top Row: Category Tabs + Dropdown Menu + Favorites -->
     <!-- On phones this row anchors the subject list, so the list spans the
          row's full width instead of starting at the button and running off
@@ -330,6 +352,19 @@ onUnmounted(() => {
         >
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           <span>Clear subject filter</span>
+        </button>
+
+        <!-- For a student who doesn't know the subjects yet: opens a guide
+             saying what each one is, where any can be picked as the filter. -->
+        <button
+          v-if="showGuide"
+          type="button"
+          @click="isGuideOpen = true"
+          class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-1 text-[11px] font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+        >
+          <i class="fa-regular fa-circle-question text-[11px] text-brighture-bronze" aria-hidden="true"></i>
+          <span class="hidden sm:inline">What do these mean?</span>
+          <span class="sm:hidden">Subjects?</span>
         </button>
 
       </div>

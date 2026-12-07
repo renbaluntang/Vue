@@ -644,6 +644,38 @@ export const useUserStore = defineStore('user', () => {
 
   const fullName = computed(() => `${profile.value.firstName} ${profile.value.lastName}`);
 
+  // First-time setup. Sign-up asks only for email and password, so a new
+  // student fills in their name and preferences on "Complete your profile"
+  // before anything else; the router keeps them there until it is done,
+  // because teachers and the booking emails need a name. The flag is kept in
+  // localStorage so a reload doesn't skip the step. The seeded student has
+  // done it already; the sign-up page's "Continue to your profile" starts a
+  // new one (?new=1 on /welcome).
+  const SETUP_KEY = 'brighture:student-setup-pending';
+  const readSetupPending = () => {
+    try { return localStorage.getItem(SETUP_KEY) === '1'; } catch { return false; }
+  };
+  const setupPending = ref(readSetupPending());
+  const writeSetupPending = (pending) => {
+    setupPending.value = pending;
+    try {
+      if (pending) localStorage.setItem(SETUP_KEY, '1');
+      else localStorage.removeItem(SETUP_KEY);
+    } catch { /* storage blocked: the flag still holds for this visit */ }
+  };
+
+  /** Turns the signed-in student into a brand-new one with no name yet. */
+  const startNewStudentSetup = () => {
+    Object.assign(profile.value, { firstName: '', lastName: '', romaji: '', targetGoal: '' });
+    writeSetupPending(true);
+  };
+
+  /** Saves the setup answers to the profile and lets the student in. */
+  const completeSetup = (details) => {
+    Object.assign(profile.value, details);
+    writeSetupPending(false);
+  };
+
   return {
     profile,
     stats,
@@ -679,6 +711,9 @@ export const useUserStore = defineStore('user', () => {
     planIsSubscription,
     subscriptionDaysLeft,
     fullName,
+    setupPending,
+    startNewStudentSetup,
+    completeSetup,
     setBanner,
     clearBanner,
   };

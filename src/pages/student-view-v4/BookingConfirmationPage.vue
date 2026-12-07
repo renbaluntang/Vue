@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch, onMounted, onBeforeUnmount } from "vue";
-import { getTeacherPhoto } from "./constants";
+import { getTeacherPhoto, SUBJECT_DESCRIPTIONS } from "./constants";
 import { assessmentTypeOf, LEVEL_CHECK_CANCEL_MINUTES } from "@/lib/brelas";
 
 const props = defineProps({
@@ -25,6 +25,8 @@ const emit = defineEmits(["update:subject", "update:message", "cancel", "submit"
 // their goals and background; one limit for every lesson keeps it simple.
 const MESSAGE_MAX = 1000;
 
+/** One line on what the chosen subject is, shown under the picker. */
+const subjectDescription = computed(() => SUBJECT_DESCRIPTIONS[props.subject] ?? "");
 /** 'TA' / 'CS' when the chosen subject is a level check, else null. */
 const checkType = computed(() => assessmentTypeOf(props.subject));
 /** A free booking (the trial lesson & assessment) shows "Free", not "0 pts". */
@@ -187,6 +189,15 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey, true));
               </select>
               <i class="fa-solid fa-chevron-down pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-400" aria-hidden="true"></i>
             </div>
+            <!-- What the chosen subject is, right where it is chosen, so the
+                 student can check before booking. -->
+            <p
+              v-if="subjectDescription && !showSubjectError"
+              class="m-0 mt-1.5 flex items-start gap-1.5 text-xs leading-relaxed text-slate-500"
+            >
+              <i class="fa-solid fa-circle-info mt-0.5 text-[11px] text-slate-400" aria-hidden="true"></i>
+              {{ subjectDescription }}
+            </p>
             <p
               v-if="showSubjectError"
               id="confirm-subject-error"
