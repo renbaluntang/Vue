@@ -496,6 +496,20 @@
                 <div class="absolute top-[36px] inset-x-0 border-b border-dashed border-slate-100"></div>
               </div>
 
+              <!-- Current time, drawn across today's column only. Spanning the
+                   whole week would suggest it is this time on every day. -->
+              <div
+                v-if="day.dateKey === nowLine.dateKey && nowLine.top !== null"
+                class="pointer-events-none absolute inset-x-0 z-[15] flex h-0 items-center"
+                :style="{ top: `${nowLine.top}px` }"
+                :title="`Now · ${nowLine.label} PHT`"
+              >
+                <!-- A zero-height row centres both on the same line; translating
+                     each by half its own height moved them by different amounts. -->
+                <span class="-ml-1.5 h-3 w-3 shrink-0 rounded-full bg-red-500"></span>
+                <span class="h-0.5 flex-1 bg-red-500"></span>
+              </div>
+
               <!-- Reservation Cards inside this day -->
               <div
                 v-for="row in day.reservations"
@@ -534,10 +548,12 @@
                     target="_blank"
                     rel="noopener"
                     @click.stop
-                    class="ml-auto flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-emerald-500 text-[9px] text-white shadow-2xs transition hover:bg-emerald-600"
+                    class="ml-auto flex h-5 w-7 shrink-0 items-center justify-center rounded-md bg-emerald-500 shadow-2xs transition hover:bg-emerald-600"
                     title="Join Meet"
                   >
-                    <GoogleMeetIcon size="md" />
+                    <!-- The small icon: the regular one is as wide as a square
+                         button and spilled over its edges. -->
+                    <GoogleMeetIcon size="sm" />
                   </a>
                 </div>
               </div>
@@ -971,7 +987,8 @@
 
 <script setup>
 import GoogleMeetIcon from '../../components/GoogleMeetIcon.vue';
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { partsIn, MANILA } from '@/lib/schoolTime';
 import AppImage from '../../components/AppImage.vue';
 import StudentDetailModal from '../../components/teacher/StudentDetailModal.vue';
 import SubjectCode from '@/components/SubjectCode.vue';
@@ -1000,9 +1017,10 @@ const calendarDays = computed(() => {
   const current = new Date(calendarNavDate.value);
   const dayMode = calendarPeriodType.value === 'day';
 
-  // Week view starts on Sunday; day view is simply the date being looked at.
+  // Both views start on the date being looked at, so today is always the
+  // first column rather than wherever it falls in a Sunday-first week. The
+  // days already gone this week are history; the teacher wants what is next.
   const start = new Date(current);
-  if (!dayMode) start.setDate(current.getDate() - current.getDay());
 
   const days = [];
   const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -1129,6 +1147,28 @@ const calendarHours = [
   '7 AM', '8 AM', '9 AM', '10 AM', '11 AM', '12 PM',
   '1 PM', '2 PM', '3 PM', '4 PM', '5 PM', '6 PM', '7 PM', '8 PM', '9 PM', '10 PM'
 ];
+
+/* The clock the red line follows. A minute's tick is enough: at 1.2px a
+   minute the line would never visibly move between finer ticks. */
+const nowTick = ref(Date.now());
+let nowTimer = null;
+onMounted(() => { nowTimer = setInterval(() => { nowTick.value = Date.now(); }, 60_000); });
+onUnmounted(() => clearInterval(nowTimer));
+
+/** Where "now" sits on the board, in Manila time like every card on it. */
+const nowLine = computed(() => {
+  const p = partsIn(new Date(nowTick.value).toISOString(), MANILA);
+  const d = new Date(p.year, p.month, p.day);
+  const minutes = (p.hour - 7) * 60 + p.minute;
+  const inRange = minutes >= 0 && minutes <= calendarHours.length * 60;
+  return {
+    dateKey: dateKeyOf(d),
+    // Off the board before 7 AM and after 11 PM, so no line rather than one
+    // pinned to an edge that would read as a time it is not.
+    top: inRange ? minutes * 1.2 : null,
+    label: `${p.hour % 12 || 12}:${String(p.minute).padStart(2, '0')} ${p.hour < 12 ? 'AM' : 'PM'}`,
+  };
+});
 
 /** Parse reservation time into top offset and height inside timetable (7 AM to 11 PM = 16 hours) */
 const getReservationPosition = (row) => {
